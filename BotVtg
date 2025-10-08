@@ -1,0 +1,92 @@
+import asyncio
+import random
+from aiogram import Bot, Dispatcher, types
+from aiogram.types import ReplyKeyboardMarkup, KeyboardButton
+from aiogram.filters import Command
+
+TOKEN = "8132630803:AAF_kyGfX12B6gNDDomeK0kYl3jpZW6-N-Y"  # сюда вставь свой токен от BotFather
+
+bot = Bot(token=TOKEN)
+dp = Dispatcher()
+
+# Список монет
+coins = ["BTC", "ETH", "BNB", "XRP", "ADA", "SOL", "DOGE", "DOT", "AVAX"]
+
+# Главное меню
+main_kb = ReplyKeyboardMarkup(
+    keyboard=[
+        [KeyboardButton(text=coin) for coin in coins[:3]],
+        [KeyboardButton(text=coin) for coin in coins[3:6]],
+        [KeyboardButton(text=coin) for coin in coins[6:]],
+        [KeyboardButton(text="📋 Меню")]
+    ],
+    resize_keyboard=True
+)
+
+# Подменю
+menu_kb = ReplyKeyboardMarkup(
+    keyboard=[
+        [KeyboardButton(text="ℹ️ Информация о боте")],
+        [KeyboardButton(text="💬 Поддержка")],
+        [KeyboardButton(text="📊 Рынки")],
+        [KeyboardButton(text="⬅️ Назад")]
+    ],
+    resize_keyboard=True
+)
+
+# Генерация сигнала
+def generate_signal(coin: str):
+    direction = random.choice(["ЛОНГ", "ШОРТ"])
+    minutes = random.randint(1, 5)  # время действия
+    entry = round(random.uniform(10, 100), 2)   # вход
+    take_profit = round(entry * random.uniform(1.05, 1.2), 2)  # тейк профит
+    stop_loss = round(entry * random.uniform(0.9, 0.95), 2)    # стоп лосс
+
+    return (
+        f"✅ Сигнал по {coin}: {direction}\n"
+        f"⏱ Время действия: {minutes} мин.\n"
+        f"📈 Потенциальная прибыль: x2\n\n"
+        f"🎯 Вход: {entry}\n"
+        f"💰 Тейк-профит: {take_profit}\n"
+        f"🛑 Стоп-лосс: {stop_loss}"
+    )
+
+# Команда старт
+@dp.message(Command("start"))
+async def start_cmd(message: types.Message):
+    await message.answer("Привет! Я бот для сигналов 🔔\nВыбирай монету:", reply_markup=main_kb)
+
+# Обработка выбора монет
+@dp.message(lambda message: message.text in coins)
+async def coin_signal(message: types.Message):
+    signal = generate_signal(message.text)
+    await message.answer(signal)
+
+# Обработка меню
+@dp.message(lambda message: message.text == "📋 Меню")
+async def show_menu(message: types.Message):
+    await message.answer("Меню:", reply_markup=menu_kb)
+
+# Обработка кнопок в меню
+@dp.message(lambda message: message.text == "ℹ️ Информация о боте")
+async def info(message: types.Message):
+    await message.answer("Этот бот генерирует сигналы для биржи WhiteBit 🚀")
+
+@dp.message(lambda message: message.text == "💬 Поддержка")
+async def support(message: types.Message):
+    await message.answer("Поддержка: @Noname")
+
+@dp.message(lambda message: message.text == "📊 Рынки")
+async def markets(message: types.Message):
+    await message.answer("Доступные рынки: WhiteBit")
+
+@dp.message(lambda message: message.text == "⬅️ Назад")
+async def back(message: types.Message):
+    await message.answer("Возвращаюсь к выбору монет:", reply_markup=main_kb)
+
+# Запуск
+async def main():
+    await dp.start_polling(bot)
+
+if __name__ == "__main__":
+    asyncio.run(main())
